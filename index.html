@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>QNET // Quantum Internet Visualizer</title>
+<meta name="description" content="Real-time quantum internet command console — global node telemetry, entanglement links, and autonomous cyber defense simulation." />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ===================== CRT / SCANLINE / VIGNETTE OVERLAY ===================== -->
+<div class="crt-overlay" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="noise-layer" aria-hidden="true"></div>
+<div id="glitch-flash" class="glitch-flash" aria-hidden="true"></div>
+
+<!-- ===================== BOOT SCREEN ===================== -->
+<div id="boot-screen">
+  <div class="boot-inner">
+    <div class="boot-logo">Q&nbsp;N&nbsp;E&nbsp;T</div>
+    <div class="boot-sub">QUANTUM ENTANGLED NETWORK TERMINAL</div>
+    <div class="boot-bar"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
+    <div class="boot-log" id="boot-log"></div>
+  </div>
+</div>
+
+<!-- ===================== APP ROOT ===================== -->
+<div id="app">
+
+  <!-- ---------- TOP BAR ---------- -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <i class="fa-solid fa-atom brand-icon"></i>
+        <div class="brand-text">
+          <span class="brand-title">QNET</span>
+          <span class="brand-subtitle">Quantum Internet Visualizer</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center" id="topbar-telemetry">
+      <div class="telemetry-chip">
+        <span class="chip-label">BANDWIDTH</span>
+        <span class="chip-value" id="tele-bandwidth">0.0</span>
+        <span class="chip-unit">Gbps</span>
+      </div>
+      <div class="telemetry-chip">
+        <span class="chip-label">Q-LINKS</span>
+        <span class="chip-value" id="tele-qlinks">0</span>
+        <span class="chip-unit">active</span>
+      </div>
+      <div class="telemetry-chip">
+        <span class="chip-label">PACKET LOSS</span>
+        <span class="chip-value" id="tele-loss">0.00</span>
+        <span class="chip-unit">%</span>
+      </div>
+      <div class="telemetry-chip threat-chip" id="tele-threat-chip">
+        <span class="chip-label">THREAT LEVEL</span>
+        <span class="chip-value" id="tele-threat">NOMINAL</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="clock" id="clock">00:00:00 UTC</div>
+      <div class="status-pill online">
+        <span class="dot"></span> LINK SECURE
+      </div>
+    </div>
+  </header>
+
+  <!-- ---------- MAIN LAYOUT ---------- -->
+  <main class="layout">
+
+    <!-- LEFT SIDEBAR: GLOBAL TELEMETRY -->
+    <aside class="panel sidebar-left">
+      <div class="panel-header">
+        <i class="fa-solid fa-satellite-dish"></i> GLOBAL TELEMETRY
+      </div>
+
+      <div class="panel-section">
+        <div class="mini-label">BANDWIDTH THROUGHPUT</div>
+        <canvas id="chart-bandwidth" height="70"></canvas>
+      </div>
+
+      <div class="panel-section">
+        <div class="mini-label">NETWORK LOAD</div>
+        <div class="bar-row"><span>CPU</span><div class="bar"><div class="bar-fill" id="bar-cpu"></div></div></div>
+        <div class="bar-row"><span>MEM</span><div class="bar"><div class="bar-fill" id="bar-mem"></div></div></div>
+        <div class="bar-row"><span>QPU</span><div class="bar"><div class="bar-fill qpu" id="bar-qpu"></div></div></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="mini-label">AI DEFENSE STATUS</div>
+        <div class="ai-status" id="ai-status-box">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span id="ai-status-text">STANDBY</span>
+        </div>
+        <div class="ai-log" id="ai-log"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="mini-label">NODE REGISTRY</div>
+        <div class="node-list" id="node-list"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER: 3D GLOBE VIEWPORT -->
+    <section class="viewport">
+      <canvas id="globe-canvas"></canvas>
+
+      <div class="viewport-frame" aria-hidden="true">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+      </div>
+
+      <div class="crosshair-label top-left">SECTOR: GLOBAL-EARTH-ORBIT</div>
+      <div class="crosshair-label top-right" id="fps-counter">RENDER: -- FPS</div>
+      <div class="crosshair-label bottom-left" id="cam-readout">CAM Δ 0.00 / 0.00</div>
+      <div class="crosshair-label bottom-right">QNET-CORE v2.7.1</div>
+
+      <!-- NODE HUD POPUP -->
+      <div class="node-hud" id="node-hud">
+        <div class="node-hud-header">
+          <span id="hud-node-name">NODE</span>
+          <button class="hud-close" id="hud-close" aria-label="Close panel"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="node-hud-status">
+          <span class="status-dot" id="hud-status-dot"></span>
+          <span id="hud-status-text">ONLINE</span>
+        </div>
+        <div class="node-hud-grid">
+          <div class="hud-metric">
+            <span class="hud-metric-label">LATENCY</span>
+            <span class="hud-metric-value" id="hud-latency">-- ms</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-metric-label">TRAFFIC LOAD</span>
+            <span class="hud-metric-value" id="hud-traffic">-- %</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-metric-label">Q-FIDELITY</span>
+            <span class="hud-metric-value" id="hud-fidelity">-- %</span>
+          </div>
+          <div class="hud-metric">
+            <span class="hud-metric-label">NODE HEALTH</span>
+            <span class="hud-metric-value" id="hud-health">-- %</span>
+          </div>
+        </div>
+        <div class="node-hud-row">
+          <span class="hud-metric-label">ENCRYPTION</span>
+          <span class="hud-mono" id="hud-encryption">QKD-AES-256</span>
+        </div>
+        <div class="node-hud-row">
+          <span class="hud-metric-label">COORDINATES</span>
+          <span class="hud-mono" id="hud-coords">--</span>
+        </div>
+        <div class="node-hud-bar-wrap">
+          <div class="hud-metric-label">SIGNAL INTEGRITY</div>
+          <div class="bar"><div class="bar-fill" id="hud-signal-bar"></div></div>
+        </div>
+      </div>
+
+      <!-- ATTACK GLITCH BANNER -->
+      <div class="alert-banner" id="alert-banner">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="alert-text">INTRUSION DETECTED</span>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: CONTROLS + ATTACK SIM -->
+    <aside class="panel sidebar-right">
+      <div class="panel-header">
+        <i class="fa-solid fa-sliders"></i> SIMULATION CONTROLS
+      </div>
+
+      <div class="panel-section">
+        <div class="mini-label">SIMULATION SPEED <span id="speed-readout">1.0×</span></div>
+        <input type="range" id="speed-slider" min="0" max="300" value="100" class="slider" />
+      </div>
+
+      <div class="panel-section toggle-row">
+        <div class="toggle-label">
+          <i class="fa-solid fa-link"></i> QUANTUM ENTANGLEMENT VIEW
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-entanglement" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="panel-section toggle-row">
+        <div class="toggle-label">
+          <i class="fa-solid fa-route"></i> PACKET ROUTING STREAMS
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-packets" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="panel-section toggle-row">
+        <div class="toggle-label">
+          <i class="fa-solid fa-globe"></i> AUTO ROTATE
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-rotate" checked />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="panel-header secondary">
+        <i class="fa-solid fa-biohazard"></i> CYBER ATTACK SIMULATOR
+      </div>
+
+      <div class="panel-section attack-buttons">
+        <button class="btn btn-danger" id="btn-ddos">
+          <i class="fa-solid fa-bolt"></i>
+          <span>DDoS Blast</span>
+        </button>
+        <button class="btn btn-danger" id="btn-decrypt">
+          <i class="fa-solid fa-key"></i>
+          <span>Quantum Decryption Intercept</span>
+        </button>
+        <button class="btn btn-danger" id="btn-compromise">
+          <i class="fa-solid fa-skull"></i>
+          <span>Node Compromise</span>
+        </button>
+      </div>
+
+      <div class="panel-section">
+        <button class="btn btn-primary" id="btn-reset">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Reset Network</span>
+        </button>
+      </div>
+
+      <div class="panel-section">
+        <div class="mini-label">EVENT LOG</div>
+        <div class="event-log" id="event-log"></div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ---------- FOOTER STATUS BAR ---------- -->
+  <footer class="statusbar">
+    <span><i class="fa-solid fa-microchip"></i> ENGINE: THREE.JS r128</span>
+    <span class="divider">|</span>
+    <span><i class="fa-solid fa-diagram-project"></i> NODES: <span id="footer-nodecount">0</span></span>
+    <span class="divider">|</span>
+    <span><i class="fa-solid fa-arrows-rotate"></i> TICK: <span id="footer-tick">0</span></span>
+    <span class="divider">|</span>
+    <span class="footer-fill"></span>
+    <span>QUANTUM NETWORK OPERATIONS CENTER — SIMULATED ENVIRONMENT</span>
+  </footer>
+
+</div>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-33/S1XHKf0iBBWDvGpFCUJVriPXCZTNaSSyLLl1M8Ml7XPVmVndTfj35hUCdcvIWpuw6oOVpj1PfLbQpS8ba1Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
